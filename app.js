@@ -124,8 +124,37 @@ function adhanApp() {
 
                 nextPrayerTime = nextDayTimes.fajr;
                 nextName = 'Fajr';
+
+                // Also update the displayed prayer times list to show tomorrow's times
+                this.updatePrayerTimesDisplay(nextDayTimes);
             } else {
                 nextName = this.prayerName(next);
+
+                // Ensure we are showing today's times if we are not in the "next day" mode
+                // We can check if the current displayed times match today's date
+                // But since we don't store the date of the displayed times, let's just re-render today's times
+                // This is slightly inefficient but ensures correctness.
+                // A better way would be to check if we need to update.
+
+                // However, since updateNextPrayer runs every second, we shouldn't re-render the list every second.
+                // We should only update if the list is currently showing tomorrow's times but should be showing today's.
+                // Or if the day has changed.
+
+                // For now, let's rely on the fact that calculatePrayerTimes sets the initial state correctly.
+                // And the "if (next === adhan.Prayer.None)" block handles the transition to tomorrow.
+
+                // But what if we are past midnight?
+                // If we are past midnight, 'now' is a new day.
+                // 'prayerTimesObj' was initialized with 'new Date()'.
+                // If 'calculatePrayerTimes' hasn't been called since midnight, 'prayerTimesObj' is yesterday.
+
+                // We need to check if 'prayerTimesObj' is stale (i.e., date is not today).
+                const prayerDate = this.prayerTimesObj.date;
+                if (prayerDate.getDate() !== now.getDate() || prayerDate.getMonth() !== now.getMonth() || prayerDate.getFullYear() !== now.getFullYear()) {
+                    // Refresh everything for the new day
+                    this.calculatePrayerTimes(this.coordinates.latitude, this.coordinates.longitude);
+                    return; // calculatePrayerTimes will reset everything
+                }
             }
 
             this.nextPrayerName = nextName;
@@ -275,13 +304,17 @@ function adhanApp() {
             const date = new Date();
             this.prayerTimesObj = new adhan.PrayerTimes(this.coordinates, date, params);
 
+            this.updatePrayerTimesDisplay(this.prayerTimesObj);
+        },
+
+        updatePrayerTimesDisplay(timesObj) {
             this.prayerTimes = {
-                'Fajr': this.prayerTimesObj.fajr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                'Sunrise': this.prayerTimesObj.sunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                'Dhuhr': this.prayerTimesObj.dhuhr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                'Asr': this.prayerTimesObj.asr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                'Maghrib': this.prayerTimesObj.maghrib.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                'Isha': this.prayerTimesObj.isha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                'Fajr': timesObj.fajr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                'Sunrise': timesObj.sunrise.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                'Dhuhr': timesObj.dhuhr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                'Asr': timesObj.asr.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                'Maghrib': timesObj.maghrib.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                'Isha': timesObj.isha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             };
         }
     }
