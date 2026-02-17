@@ -1,7 +1,7 @@
 function adhanApp() {
     return {
         currentTime: '--:--:--',
-        currentDate: 'Waiting for Location...',
+        currentDate: 'Waiting for Location....',
         islamicDate: '',
         locationInfo: 'Detecting Location...',
         prayerTimes: {},
